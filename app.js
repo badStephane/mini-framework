@@ -20,16 +20,38 @@ function render() {
 
     const noCompletedTodos = todos.filter(todo => !todo.completed).length;
 
+    const todoItems = filteredTodos.map(todo =>
+        new VElement('li', { class: todo.editing ? 'editing' : '' }, [
+            todo.editing ?
+            new VElement('input', {
+                class: 'edit',
+                type: 'text',
+                value: todo.text,
+                onblur: (event) => handleEditBlur(event, todo.id),
+                onkeypress: (event) => handleEditKeyPress(event, todo.id)
+            }) :
+                new VElement('div', { class: 'view' }, [
+                    new VElement('input', {
+                        class: 'toggle',
+                        type: 'checkbox',
+                        checked: todo.completed,
+                        onchange: () => toggleTodo(todo.id)
+                    }),
+                    new VElement('label', {
+                        ondblclick: () => editTodo(todo.id)
+                    }, [todo.text]),
+                    new VElement('button', {
+                        class: 'destroy',
+                        onclick: () => deleteTodo(todo.id)
+                    })
+                ])
+        ])
+    );
+    
+    
+
     const todoList = new VElement('main', {class: 'main'}, [
-        new VElement('ul', {class: 'todo-list'}, filteredTodos.map((todo) =>
-            new VElement('li', {}, [
-                new VElement('div', {class: 'view'}, [
-                    new VElement('input', {class: 'toggle', type: 'checkbox', name: todo.id, checked: todo.completed, onchange: () => toggleTodo(todo.id) }, []),
-                    new VElement('label', {for: todo.id}, [todo.text]),
-                    new VElement('button', {class: 'destroy', onclick: () => deleteTodo(todo.id) }, [])
-                ]),
-            ])
-        ))
+        new VElement('ul', {class: 'todo-list'}, todoItems)
     ]);
 
     const footerFilters = [
@@ -74,11 +96,12 @@ function addTodo(event) {
     const text = input.value.trim();
     if (text) {
         store.updateState({
-            todos: [...store.getState().todos, { id: Date.now(), text, completed: false }]
+            todos: [...store.getState().todos, { id: Date.now(), text, completed: false, editing: false }]
         });
         input.value = '';
     }
 }
+
 
 function toggleTodo(id) {
     const todos = store.getState().todos.map(todo =>
@@ -92,12 +115,43 @@ function deleteTodo(id) {
     store.updateState({ todos });
 }
 
+function editTodo(id) {
+    const todos = store.getState().todos.map(todo =>
+        todo.id === id ? { ...todo, editing: true } : todo
+    );
+    store.updateState({ todos });
+}
+
+function handleEditKeyPress(event, id) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        saveEdit(id, event.target.value);
+        event.target.blur();
+    }
+}
+
+function handleEditBlur(event, id) {
+    saveEdit(id, event.target.value);
+}
+
+
+function saveEdit(id, newText) {
+    if (newText === undefined || newText.trim() === '') {
+        console.error('New text is undefined or empty');
+        return;
+    }
+
+    const todos = store.getState().todos.map(todo =>
+        todo.id === id ? { ...todo, text: newText.trim(), editing: false } : todo
+    );
+    store.updateState({ todos });
+}
+
 function handleKeyPress(event) {
     if (event.key === 'Enter') {
         addTodo(event);
     }
 }
-
 
 function startApp() {
     store.subscribe(render);
