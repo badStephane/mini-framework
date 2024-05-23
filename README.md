@@ -10,7 +10,7 @@ This framework is a lightweight JavaScript library for building user interfaces.
 
 ### Start 
 
-To start using this framework, you should initialize the application and add VElement to it and finally render the application:
+To start using this framework, you must initialize the application and add VElement to it and finally render the application:
 ```js
 // app.js VElement(tag: any, attrs: any, children: any)
 const app = new VElement()
